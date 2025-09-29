@@ -2,10 +2,26 @@ import express from "express";
 import cors from "cors";
 
 const app = express();
-app.use(cors());
+const allowedOrigins = [
+  "http://localhost:5173",
+  "https://vsc-egzaminas.onrender.com",
+];
+app.use(
+  cors({
+    origin(origin, cb) {
+      if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
+      cb(new Error("Not allowed by CORS"));
+    },
+    methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  })
+);
 app.use(express.json());
 
-// --- In-memory DB (demo) ---
+app.get("/health", (_req, res) => {
+  res.json({ ok: true, time: new Date().toISOString() });
+});
+
 let equipment = [
   {
     id: "eq1",
@@ -34,7 +50,6 @@ const USERS = [
   { id: "u2", email: "user@example.com", role: "user" },
 ];
 
-// --- Auth (demo) ---
 app.post("/api/auth/login", (req, res) => {
   const { email } = req.body || {};
   const user = USERS.find((u) => u.email === email);
@@ -92,7 +107,6 @@ app.delete("/api/equipment/:id", (req, res) => {
   equipment = equipment.filter((e) => e.id !== req.params.id);
   if (equipment.length === before)
     return res.status(404).json({ message: "Not found" });
-  // taip pat ištrinam susijusias rezervacijas
   reservations = reservations.filter((r) => r.equipmentId !== req.params.id);
   res.json({ ok: true });
 });
